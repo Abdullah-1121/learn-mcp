@@ -1,0 +1,36 @@
+# My Bootcamp Progress
+
+Deadline: **Sunday 13 December 2026, 11:59 PM PKT**. Goal: Professional level (steps 1–10) done well, then more if time allows.
+
+> New Claude session? Say: "Read PROGRESS.md and the latest step's NOTES.md, then continue where we left off."
+
+## Steps
+
+| Step | Status | Tag | Live /mcp URL | Date |
+| --- | --- | --- | --- | --- |
+| 00 Readiness check | ✅ Done | step-00-done | — | 2026-11-27 |
+| 01 Hello world | ⏭️ Next | | | |
+
+## Where I left off
+
+Step 00 is finished. Next: start Step 01 (a minimal remote MCP server on Cloudflare).
+
+## To study (gaps found)
+
+- [ ] Book 14.8 Async and await (Promises, `await`)
+- [ ] Book 19.3 Block 3 (`GROUP BY` + `SUM`)
+
+## Concepts I can explain (practice for the defence videos)
+
+- Fork vs clone vs upstream; syncing my fork
+- Environment variables only last for one terminal session
+- Zod validates tool input before anything runs (`safeParse`, `.int()`, `.positive()`)
+- Promise = a buzzer for a value that isn't ready yet; `await` waits for it
+- HTTP status codes: 200 OK, 401 no or bad token, 403 not allowed, 404 not found
+- Primary key vs foreign key
+- Secrets: `.dev.vars` locally, `wrangler secret put` in production; a leaked key gets rotated first
+- A rule in a prompt is not a permission: `.claude/settings.json` blocks Claude from git commit, push and tag
+
+## Changes I made to Claude's suggestions (for "one change you made" in defences)
+
+-

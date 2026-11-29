@@ -9,11 +9,11 @@ Deadline: **Sunday 13 December 2026, 11:59 PM PKT**. Goal: Professional level (s
 | Step | Status | Tag | Live /mcp URL | Date |
 | --- | --- | --- | --- | --- |
 | 00 Readiness check | ✅ Done | step-00-done | — | 2026-11-27 |
-| 01 Hello world | ⏭️ Next | | | |
+| 01 Hello world | 🚧 In progress | | | |
 
 ## Where I left off
 
-Step 00 is finished. Next: start Step 01 (a minimal remote MCP server on Cloudflare).
+Step 01: Prompt 2 (scaffold) is done and type-checks. Next: Prompt 3, adding the `greet` and `get_time` tools.
 
 ## To study (gaps found)
 
@@ -30,6 +30,11 @@ Step 00 is finished. Next: start Step 01 (a minimal remote MCP server on Cloudfl
 - Primary key vs foreign key
 - Secrets: `.dev.vars` locally, `wrangler secret put` in production; a leaked key gets rotated first
 - A rule in a prompt is not a permission: `.claude/settings.json` blocks Claude from git commit, push and tag
+
+- Stateless server: `createMcpHandler(createServer)` takes the factory (a callback), not `createServer()`, so every request gets a fresh McpServer and nothing leaks between users
+- `dependencies` ship inside the Worker; `devDependencies` (wrangler, typescript) are only for building
+- Versions are pinned exactly (no `^`), so the grader runs exactly what I tested
+- npm blocks packages' install scripts by default (supply-chain safety); the step works without them
 
 ## Changes I made to Claude's suggestions (for "one change you made" in defences)
 

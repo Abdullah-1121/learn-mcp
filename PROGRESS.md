@@ -9,11 +9,15 @@ Deadline: **Sunday 13 December 2026, 11:59 PM PKT**. Goal: Professional level (s
 | Step | Status | Tag | Live /mcp URL | Date |
 | --- | --- | --- | --- | --- |
 | 00 Readiness check | ✅ Done | step-00-done | — | 2026-11-27 |
-| 01 Hello world | 🚧 In progress | | https://learn-mcp-step-01.abdxaka.workers.dev/mcp | |
+| 01 Hello world | ✅ Done | step-01-done | https://learn-mcp-step-01.abdxaka.workers.dev/mcp | 2026-11-29 |
 
 ## Where I left off
 
-Step 01: all 8 prompts are done. It works in Claude and ChatGPT, and NOTES.md is written. Left for me: retake `chatgpt.png` with the tool call expanded, put NOTES.md into my own words, then commit, tag `step-01-done` and push. Next: Step 02, tool design.
+Step 01 is done and tagged `step-01-done` on GitHub. A stray `Step-01-Done` tag points at the same commit: leave it, don't delete pushed tags. Next: Step 02, tool design. Sync the fork first.
+
+Tag lesson: copy tag names exactly from the checklist (lowercase). macOS ignores upper/lower case in tag names, so `Step-01-Done` and `step-01-done` collide locally.
+
+To do: submit the form (editable until the deadline) by 12 Dec at the latest: https://forms.gle/u1m8F7UjDJxk3J9M6
 
 ## To study (gaps found)
 

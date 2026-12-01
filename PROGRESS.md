@@ -10,10 +10,13 @@ Deadline: **Sunday 13 December 2026, 11:59 PM PKT**. Goal: Professional level (s
 | --- | --- | --- | --- | --- |
 | 00 Readiness check | ✅ Done | step-00-done | — | 2026-11-27 |
 | 01 Hello world | ✅ Done | step-01-done | https://learn-mcp-step-01.abdxaka.workers.dev/mcp | 2026-11-29 |
+| 02 Tool design | ✅ Done | step-02-done | https://learn-mcp-step-02.abdxaka.workers.dev/mcp | 2026-11-30 |
 
 ## Where I left off
 
-Step 01 is done and tagged `step-01-done` on GitHub. A stray `Step-01-Done` tag points at the same commit: leave it, don't delete pushed tags. Next: Step 02, tool design. Sync the fork first.
+Step 02 is done and tagged `step-02-done` on GitHub (notes tools in Workers KV, deployed). A stray `Step-01-Done` tag points at the same commit as `step-01-done`: leave it, don't delete pushed tags. Next: Step 03, resources and prompts. Sync the fork first.
+
+Green squares: commits in a fork don't count on the GitHub contribution graph. That's normal and doesn't affect grading. Don't detach the fork before the hackathon is graded.
 
 Tag lesson: copy tag names exactly from the checklist (lowercase). macOS ignores upper/lower case in tag names, so `Step-01-Done` and `step-01-done` collide locally.
 
@@ -40,6 +43,14 @@ To do: submit the form (editable until the deadline) by 12 Dec at the latest: ht
 - Versions are pinned exactly (no `^`), so the grader runs exactly what I tested
 - npm blocks packages' install scripts by default (supply-chain safety); the step works without them
 
+- Workers KV = a shared key-value "cupboard" every Worker copy reads; memory dies with one copy
+- Pagination: `list_notes` returns a page plus a `nextCursor` bookmark
+- Return `isError: true` (we choose the message) vs throw (we lose control, raw details leak)
+- A wrong answer that looks like success (silent failure) is worse than an error
+- Annotations describe a tool honestly; spec defaults assume the worst (destructive, open world)
+- Descriptions must not command the model ("always do X"); put real checks in the server
+
 ## Changes I made to Claude's suggestions (for "one change you made" in defences)
 
 - Step 01, `get_time`: the UTC answer said "UTC (UTC)", because the formatted date already ends with "UTC". I made it add the zone name in brackets only when it isn't UTC, so Karachi still shows "(Asia/Karachi)".
+- Step 02, `create_note`: in testing, both apps saved the same note twice. I decided it should ask me first: the server finds a similar note on the same account (half the title words shared), saves nothing, and the model asks; `allowDuplicate: true` saves after I confirm.

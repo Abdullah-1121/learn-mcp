@@ -4,12 +4,12 @@
 	"name": "learn-mcp-step-03",
 	"main": "src/index.ts",
 	// The day this step was created. No nodejs_compat flag: Node.js compatibility is on by default from 2026-08-04.
-	"compatibility_date": "2026-11-30",
-	// The notes live in KV, which every copy of the Worker can read. Never in the Worker's memory.
+	"compatibility_date": "2026-12-01",
+	// The notes live in KV (step 3's own namespace, "learn-mcp-step-03-notes", so step 2's notes stay separate). Never in memory.
 	"kv_namespaces": [
 		{
 			"binding": "NOTES",
-			"id": "0b91a040fbf04988a07edd0e16ae755e"
+			"id": "4d2098182a2f45369952559f083a8d69"
 		}
 	]
 }

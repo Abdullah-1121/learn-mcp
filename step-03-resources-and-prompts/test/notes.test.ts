@@ -11,8 +11,9 @@ const META = {
 // any: structuredContent has a different shape per tool, and each test reads only the fields it checks.
 type ToolResult = { isError?: boolean; content: { text: string }[]; structuredContent?: any };
 
-// Send one tools/call request to the Worker and return the tool's result.
-async function callTool(name: string, args: Record<string, unknown>): Promise<ToolResult> {
+// any: each method returns a different result shape, and each test reads only the fields it checks.
+// Send one MCP request to the Worker. `name` goes in the Mcp-Name header: the tool or prompt name, or the resource URI.
+async function rpc(method: string, params: Record<string, unknown>, name?: string): Promise<{ result?: any; error?: { code: number; message: string } }> {
   const response = await exports.default.fetch(
     new Request("http://localhost/mcp", {
       method: "POST",
@@ -22,15 +23,19 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<To
         "Content-Type": "application/json",
         Accept: "application/json, text/event-stream",
         "MCP-Protocol-Version": "2026-07-28",
-        "Mcp-Method": "tools/call",
-        "Mcp-Name": name,
+        "Mcp-Method": method,
+        ...(name ? { "Mcp-Name": name } : {}),
       },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args, _meta: META } }),
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: META } }),
     }),
   );
   expect(response.status).toBe(200);
-  const body = (await response.json()) as { result: ToolResult };
-  return body.result;
+  return response.json();
+}
+
+// Send one tools/call request and return the tool's result.
+async function callTool(name: string, args: Record<string, unknown>): Promise<ToolResult> {
+  return (await rpc("tools/call", { name, arguments: args }, name)).result;
 }
 
 const createdId = (result: ToolResult): string => result.structuredContent.id;
@@ -97,5 +102,42 @@ describe("notes tools", () => {
   it("returns 404 for paths other than /mcp", async () => {
     const response = await exports.default.fetch(new Request("http://localhost/hello"));
     expect(response.status).toBe(404);
+  });
+});
+
+describe("notes as resources", () => {
+  it("lists a new note as a note:// resource and reads its text", async () => {
+    const id = createdId(await callTool("create_note", { account: "Multan Mills", title: "Needs 200 bags by Monday", body: "Confirm the truck." }));
+    const uri = `note://${id}`;
+
+    const list = await rpc("resources/list", {});
+    expect(list.result.resources).toContainEqual(expect.objectContaining({ uri, name: "Needs 200 bags by Monday", mimeType: "text/plain" }));
+
+    const read = await rpc("resources/read", { uri }, uri);
+    expect(read.result.contents[0]).toMatchObject({ uri, mimeType: "text/plain" });
+    expect(read.result.contents[0].text).toContain("Confirm the truck.");
+  });
+
+  it("answers 'not found' (never empty contents) for an unknown or malformed id", async () => {
+    for (const uri of [`note://${crypto.randomUUID()}`, "note://not-a-uuid"]) {
+      const read = await rpc("resources/read", { uri }, uri);
+      expect(read.result).toBeUndefined();
+      expect(read.error?.code).toBe(-32602);
+    }
+  });
+});
+
+describe("summarize_notes prompt", () => {
+  it("builds a message that names the tag and tells the model to use the notes tools", async () => {
+    const got = await rpc("prompts/get", { name: "summarize_notes", arguments: { tag: "Karachi Foods" } }, "summarize_notes");
+    const text: string = got.result.messages[0].content.text;
+    expect(got.result.messages[0].role).toBe("user");
+    expect(text).toContain('"Karachi Foods"');
+    expect(text).toContain("list_notes");
+  });
+
+  it("works without a tag", async () => {
+    const got = await rpc("prompts/get", { name: "summarize_notes", arguments: {} }, "summarize_notes");
+    expect(got.result.messages[0].content.text).not.toContain("Only include");
   });
 });

@@ -1,4 +1,4 @@
-import { McpServer } from "@modelcontextprotocol/server";
+import { McpServer, ResourceNotFoundError, ResourceTemplate } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
@@ -11,6 +11,17 @@ type Note = z.infer<typeof noteSchema>;
 type NoteSummary = Omit<z.infer<typeof noteSummarySchema>, "id">;
 
 const noteKey = (id: string) => `note:${id}`;
+
+// Shared by list_notes and the note:// resource list, so both show the same notes the same way.
+function toSummaries(keys: KVNamespaceListKey<NoteSummary>[]) {
+  return keys
+    .filter((key) => key.metadata) // skip a key added by hand without our metadata, instead of failing the whole list
+    .map((key) => ({ id: key.name.slice("note:".length), ...key.metadata! }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+// Shared by get_note and resources/read, so the model sees the same text either way.
+const formatNote = (note: Note) => `${note.title} (${note.account}, ${note.createdAt.slice(0, 10)})\n\n${note.body}`;
 
 // If KV itself fails (an outage, a limit), the SDK would send the model the raw error text: unhelpful, and it
 // can expose internals. So log the real error for us, and give the model a message it can act on.
@@ -53,7 +64,7 @@ async function findSimilarNote(account: string, title: string) {
 
 // The factory: called once PER REQUEST. The notes live in KV, never in this server's memory.
 function createServer(): McpServer {
-  const server = new McpServer({ name: "learn-mcp-step-02", version: "1.0.0" });
+  const server = new McpServer({ name: "learn-mcp-step-03", version: "1.0.0" });
 
   server.registerTool(
     "list_notes",
@@ -70,10 +81,7 @@ function createServer(): McpServer {
     },
     kvSafe(async ({ limit, cursor }) => {
       const page = await env.NOTES.list<NoteSummary>({ prefix: "note:", limit, cursor });
-      const notes = page.keys
-        .filter((key) => key.metadata) // skip a key added by hand without our metadata, instead of failing the whole list
-        .map((key) => ({ id: key.name.slice("note:".length), ...key.metadata! }))
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const notes = toSummaries(page.keys);
       const result = { notes, nextCursor: page.list_complete ? null : page.cursor };
       const lines = notes.map((n) => `- ${n.title} (${n.account}, ${n.createdAt.slice(0, 10)}) id: ${n.id}`);
       const more = result.nextCursor ? "\nMore notes exist: pass nextCursor to see them." : "";
@@ -97,8 +105,7 @@ function createServer(): McpServer {
       if (!note) {
         return { isError: true, content: [{ type: "text", text: `No note has the id ${id}. Call list_notes to see the existing ids.` }] };
       }
-      const text = `${note.title} (${note.account}, ${note.createdAt.slice(0, 10)})\n\n${note.body}`;
-      return { content: [{ type: "text", text }], structuredContent: note };
+      return { content: [{ type: "text", text: formatNote(note) }], structuredContent: note };
     }),
   );
 
@@ -139,6 +146,7 @@ function createServer(): McpServer {
       const note: Note = { id: crypto.randomUUID(), account, title, body, createdAt: new Date().toISOString() };
       const summary: NoteSummary = { account, title, createdAt: note.createdAt };
       await env.NOTES.put(noteKey(note.id), JSON.stringify(note), { metadata: summary });
+      mcpHandler.notify.resourcesChanged();
       return {
         content: [{ type: "text", text: `Created note ${note.id} for ${account}: "${title}".` }],
         structuredContent: { id: note.id, ...summary },
@@ -163,14 +171,83 @@ function createServer(): McpServer {
         return { isError: true, content: [{ type: "text", text: `No note has the id ${id}, so nothing was deleted. Call list_notes to see the existing ids.` }] };
       }
       await env.NOTES.delete(noteKey(id));
+      mcpHandler.notify.resourcesChanged();
       return { content: [{ type: "text", text: `Deleted note ${id}.` }], structuredContent: { deletedId: id } };
     }),
+  );
+
+  // A resource is READ, never called: the app or the user picks a note to attach, not the model.
+  server.registerResource(
+    "note",
+    new ResourceTemplate("note://{id}", {
+      // shortcut: the list callback gets no cursor, so only the first 100 notes are listed; step 5 (Postgres) can page properly.
+      list: async () => {
+        const page = await env.NOTES.list<NoteSummary>({ prefix: "note:", limit: 100 });
+        return {
+          resources: toSummaries(page.keys).map((n) => ({
+            uri: `note://${n.id}`,
+            name: n.title,
+            title: `${n.title} (${n.account})`,
+            description: `Account note for ${n.account}, ${n.createdAt.slice(0, 10)}`,
+            mimeType: "text/plain",
+          })),
+        };
+      },
+    }),
+    { title: "Account note", description: "One sales rep's note about a customer account, as plain text.", mimeType: "text/plain" },
+    async (uri, { id }) => {
+      // The id comes from the client's URI, so check it before it touches KV.
+      const parsed = z.uuid().safeParse(id);
+      if (!parsed.success) throw new ResourceNotFoundError(uri.href);
+      let note: Note | null;
+      try {
+        note = await env.NOTES.get<Note>(noteKey(parsed.data), "json");
+      } catch (error) {
+        console.error("Notes store error:", error); // the real error is for us; the client gets a plain message
+        throw new Error("The notes store could not be reached. Try again in a moment.");
+      }
+      // The spec says a missing resource is an error, never empty contents.
+      if (!note) throw new ResourceNotFoundError(uri.href);
+      return { contents: [{ uri: uri.href, mimeType: "text/plain", text: formatNote(note) }] };
+    },
+  );
+
+  // A prompt is picked by the USER (often from a slash menu). It only builds a message; it does nothing itself.
+  server.registerPrompt(
+    "summarize_notes",
+    {
+      title: "Summarize this week's notes",
+      description: "Summarize the account notes from the last 7 days, optionally only for one account or keyword.",
+      argsSchema: z.object({
+        // Kept short and quoted in the message: it is user text going into a prompt, so it must not be able to take it over.
+        tag: z.string().trim().min(1).max(50).optional().describe('An account name or keyword, for example "Karachi Foods". Leave empty for all notes.'),
+      }),
+    },
+    ({ tag }) => {
+      const filter = tag ? ` Only include notes whose account or title mentions "${tag}".` : "";
+      return {
+        messages: [
+          {
+            role: "user",
+            content: {
+              type: "text",
+              text:
+                `Summarize the sales reps' account notes from the last 7 days.${filter} ` +
+                "Use the list_notes tool to find them (follow nextCursor if there are more pages), and read each one with get_note or its note:// resource. " +
+                "Group the summary by account, list every follow-up with its date, and say clearly if there are no matching notes.",
+            },
+          },
+        ],
+      };
+    },
   );
 
   return server;
 }
 
 // The handler: created ONCE when the Worker starts. It calls createServer for each request.
+// notify.resourcesChanged() only reaches clients with an open subscriptions/listen stream on THIS Worker copy
+// (the event bus is in memory), so most clients won't hear it. Fine here: clients re-list when they need to.
 const mcpHandler = createMcpHandler(createServer);
 
 export default {

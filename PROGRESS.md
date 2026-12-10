@@ -13,12 +13,13 @@ Deadline: **Sunday 13 December 2026, 11:59 PM PKT**. Goal: Professional level (s
 | 02 Tool design | ✅ Done | step-02-done | https://learn-mcp-step-02.abdxaka.workers.dev/mcp | 2026-11-30 |
 | 03 Resources and prompts | ✅ Done | step-03-done | https://learn-mcp-step-03.abdxaka.workers.dev/mcp | 2026-12-01 |
 | 04 Auth + D1 | 🚀 Deployed, client testing next | pending | https://learn-mcp-step-04.abdxaka.workers.dev/mcp | 2026-12-04 |
+| 05 Relational DB + 3NF (Neon) | 🚀 Deployed, tested, screenshots saved | pending | https://learn-mcp-step-05.abdxaka.workers.dev/mcp | 2026-12-10 |
 
 ## Where I left off
 
-Step 04 is **deployed** at `https://learn-mcp-step-04.abdxaka.workers.dev/mcp`; production secrets are set and the GitHub callback is registered. I verified the live discovery endpoints, `/mcp` returns 401 without a token, `/login` and `/consent` load, and `/api/auth/get-session` works. `npm test` passed 21/21 and `npm run typecheck` passed before deploying.
+Step 05 is deployed at `https://learn-mcp-step-05.abdxaka.workers.dev/mcp`. Neon `step-05` migrations 001-004 are applied, Worker secrets are set, and the signed-in company was seeded with demo sales data. Read-only tools (`describe_schema`, `answer_business_question`, `compare_designs`) are live; Claude/ChatGPT screenshots were saved as `claude.png`/`chatgpt.png`.
 
-Next: connect `https://learn-mcp-step-04.abdxaka.workers.dev/mcp` in Claude and ChatGPT, sign in, allow access, create a note and list it. Save `claude.png` and `chatgpt.png`, update `NOTES.md` after the client tests, rotate the exposed GitHub OAuth secret/token, then review/commit/tag `step-04-done` and record the Step 04 defence video. Step 03 remains live at `https://learn-mcp-step-03.abdxaka.workers.dev/mcp`.
+Next: review/commit/tag `step-05-done` in GitHub Desktop. Step 04 still needs its client screenshots/secret rotation/tag/defence video (Step 04 is a milestone).
 
 Tooling: now working in **OpenCode v2**; the config at `../opencode.jsonc` keeps the "AI never commits, pushes or tags" boundary, and `AGENTS.md` is still auto-loaded. The three bundled MCP skills live in `.claude/skills/`; OpenCode discovers them automatically when it is started inside `learn-mcp/`.
 

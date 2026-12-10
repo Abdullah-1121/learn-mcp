@@ -1,0 +1,16 @@
+# Copy this file to .dev.vars and fill in real values for local development.
+# Never commit .dev.vars.
+
+# Signs sessions and tokens. Generate a new one with: openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
+
+# The origin this Worker is served from during local development.
+BETTER_AUTH_URL=http://localhost:8787
+
+# From GitHub -> Settings -> Developer settings -> OAuth Apps -> your app.
+GITHUB_CLIENT_ID=replace-with-your-github-oauth-client-id
+GITHUB_CLIENT_SECRET=replace-with-your-github-oauth-client-secret
+
+# Neon Postgres connection string for the step-05 branch. Keep it out of git.
+# Use the step-05 branch here; keep the step-05-dev branch string private for experiments.
+DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require

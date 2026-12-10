@@ -12,12 +12,13 @@ Deadline: **Sunday 13 December 2026, 11:59 PM PKT**. Goal: Professional level (s
 | 01 Hello world | ✅ Done | step-01-done | https://learn-mcp-step-01.abdxaka.workers.dev/mcp | 2026-11-29 |
 | 02 Tool design | ✅ Done | step-02-done | https://learn-mcp-step-02.abdxaka.workers.dev/mcp | 2026-11-30 |
 | 03 Resources and prompts | ✅ Done | step-03-done | https://learn-mcp-step-03.abdxaka.workers.dev/mcp | 2026-12-01 |
+| 04 Auth + D1 | 🚀 Deployed, client testing next | pending | https://learn-mcp-step-04.abdxaka.workers.dev/mcp | 2026-12-04 |
 
 ## Where I left off
 
-Step 03 is complete: built, deployed and tested in Claude, ChatGPT and the Inspector (`note://` resources + the `summarize_notes` prompt, own KV namespace `learn-mcp-step-03-notes`), reviewed in GitHub Desktop, committed, tagged `step-03-done` (lowercase) and pushed. The fork was synced with upstream on 2 Dec (last commit `07a88ab`), and `npm test` passes 10/10.
+Step 04 is **deployed** at `https://learn-mcp-step-04.abdxaka.workers.dev/mcp`; production secrets are set and the GitHub callback is registered. I verified the live discovery endpoints, `/mcp` returns 401 without a token, `/login` and `/consent` load, and `/api/auth/get-session` works. `npm test` passed 21/21 and `npm run typecheck` passed before deploying.
 
-Next: start **Step 04 (Better Auth + D1)** in `step-04-auth/`. Its first prompt copies step 03's code and renames the Worker. Step 04 is a milestone, so it needs a project-defence video. After that, update and submit the form.
+Next: connect `https://learn-mcp-step-04.abdxaka.workers.dev/mcp` in Claude and ChatGPT, sign in, allow access, create a note and list it. Save `claude.png` and `chatgpt.png`, update `NOTES.md` after the client tests, rotate the exposed GitHub OAuth secret/token, then review/commit/tag `step-04-done` and record the Step 04 defence video. Step 03 remains live at `https://learn-mcp-step-03.abdxaka.workers.dev/mcp`.
 
 Tooling: now working in **OpenCode v2**; the config at `../opencode.jsonc` keeps the "AI never commits, pushes or tags" boundary, and `AGENTS.md` is still auto-loaded. The three bundled MCP skills live in `.claude/skills/`; OpenCode discovers them automatically when it is started inside `learn-mcp/`.
 
@@ -61,7 +62,17 @@ To do: submit the form (editable until the deadline) by 12 Dec at the latest: ht
 - ChatGPT uses only tools today, so I kept `get_note` as well as the `note://` resource
 - Prompts are rarely used now; skills over MCP (step 10) are picked by the model and load on demand
 
+- OAuth roles: the MCP client wants access, the user signs in, Better Auth is the authorization server, and `/mcp` is the protected resource
+- PKCE: the client sends a hashed one-time secret when it starts, then the real secret when it exchanges the code, so a stolen code is not enough
+- Access token vs session: the browser session is a cookie for `/login`; the MCP client gets a short-lived bearer token for `/mcp`
+- JWT claims: `sub` = user, `orgId` = company, `aud` = this `/mcp` endpoint, `azp` = client, `iss` = who signed it; the server checks all of them
+- Tenant isolation: `orgId` and `userId` come only from the verified token, never from a tool argument; role is re-read from D1 on every request
+- D1 is for auth data only; notes stay in KV under `org:<orgId>:user:<userId>:note:`
+- CIMD is a URL that points at a client's metadata document; DCR is dynamic client registration; CIMD is preferred, DCR kept for older clients
+- A public MCP client has no client secret, so PKCE and exact redirect URIs do the protecting
+
 ## Changes I made to Claude's suggestions (for "one change you made" in defences)
 
 - Step 01, `get_time`: the UTC answer said "UTC (UTC)", because the formatted date already ends with "UTC". I made it add the zone name in brackets only when it isn't UTC, so Karachi still shows "(Asia/Karachi)".
 - Step 02, `create_note`: in testing, both apps saved the same note twice. I decided it should ask me first: the server finds a similar note on the same account (half the title words shared), saves nothing, and the model asks; `allowDuplicate: true` saves after I confirm.
+- Step 04, CIMD fetch: our first fetcher used `redirect: "manual"` but did not explicitly refuse redirects. I made it throw for 301/302/303/307/308, still allow 304 (cached copy is current), keep HTTPS-only, and added a test for each case.

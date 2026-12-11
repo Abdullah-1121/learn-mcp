@@ -1,0 +1,32 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step is its own Worker, so earlier steps stay live while they are graded.
+	"name": "learn-mcp-step-06",
+	"main": "src/index.ts",
+	// The day this step was created. No nodejs_compat flag: Node.js compatibility is on by default from 2026-08-04.
+	"compatibility_date": "2026-12-10",
+	// Production auth origin. Locally, .dev.vars sets this to http://localhost:8787.
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-06.abdxaka.workers.dev"
+	},
+	// Better Auth stores users, sessions, companies and memberships here. Auth data only.
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-06-auth",
+			"database_id": "2e2f5763-daf5-406b-b770-b910eeb1568b"
+		}
+	],
+	// Hyperdrive pools Postgres connections for the Worker. Create the config with
+	// caching disabled (tenant is set per-transaction via set_config) and paste the
+	// real id. localConnectionString is a dummy for tests/local startup only (no real
+	// secret) — point real local dev at your dev branch via env/wrangler local override.
+	// The Worker reaches Neon only through this binding; it holds no connection string.
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "3a170187b7474c41834cc62e72405338",
+			"localConnectionString": "postgres://postgres:postgres@127.0.0.1:5432/postgres"
+		}
+	]
+}

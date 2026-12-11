@@ -1,0 +1,20 @@
+# Copy this file to .dev.vars and fill in real values for local development.
+# Never commit .dev.vars.
+
+# Signs sessions and tokens. Generate a new one with: openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
+
+# The origin this Worker is served from during local development.
+BETTER_AUTH_URL=http://localhost:8787
+
+# From GitHub -> Settings -> Developer settings -> OAuth Apps -> your app.
+GITHUB_CLIENT_ID=replace-with-your-github-oauth-client-id
+GITHUB_CLIENT_SECRET=replace-with-your-github-oauth-client-secret
+
+# Neon Postgres connection string, used ONLY by the scripts in scripts/ (migrations, seed, RLS checks).
+# They run as the OWNER role. The Worker never reads it. Keep this out of git.
+DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require
+
+# The Worker reads the DB only through the HYPERDRIVE binding.
+# For local wrangler dev, set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE in your shell
+# to a CONNECTOR-role (NOBYPASSRLS) string for your dev branch. Never commit it.

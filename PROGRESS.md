@@ -12,14 +12,15 @@ Deadline: **Sunday 13 December 2026, 11:59 PM PKT**. Goal: Professional level (s
 | 01 Hello world | ✅ Done | step-01-done | https://learn-mcp-step-01.abdxaka.workers.dev/mcp | 2026-11-29 |
 | 02 Tool design | ✅ Done | step-02-done | https://learn-mcp-step-02.abdxaka.workers.dev/mcp | 2026-11-30 |
 | 03 Resources and prompts | ✅ Done | step-03-done | https://learn-mcp-step-03.abdxaka.workers.dev/mcp | 2026-12-01 |
-| 04 Auth + D1 | 🚀 Deployed, client testing next | pending | https://learn-mcp-step-04.abdxaka.workers.dev/mcp | 2026-12-04 |
-| 05 Relational DB + 3NF (Neon) | 🚀 Deployed, tested, screenshots saved | pending | https://learn-mcp-step-05.abdxaka.workers.dev/mcp | 2026-12-10 |
+| 04 Auth + D1 | 🚀 Tested, screenshots saved, secret rotated; defence video + tag left | pending | https://learn-mcp-step-04.abdxaka.workers.dev/mcp | 2026-12-04 |
+| 05 Relational DB + 3NF (Neon) | ✅ Done | step-05-done | https://learn-mcp-step-05.abdxaka.workers.dev/mcp | 2026-12-10 |
+| 06 Neon production (Hyperdrive + RLS) | 🚀 Deployed, tested in both apps, fallback removed; reflection + tag left | pending | https://learn-mcp-step-06.abdxaka.workers.dev/mcp | 2026-12-11 |
 
 ## Where I left off
 
 Step 05 is deployed at `https://learn-mcp-step-05.abdxaka.workers.dev/mcp`. Neon `step-05` migrations 001-004 are applied, Worker secrets are set, and the signed-in company was seeded with demo sales data. Read-only tools (`describe_schema`, `answer_business_question`, `compare_designs`) are live; Claude/ChatGPT screenshots were saved as `claude.png`/`chatgpt.png`.
 
-Next: review/commit/tag `step-05-done` in GitHub Desktop. Step 04 still needs its client screenshots/secret rotation/tag/defence video (Step 04 is a milestone).
+Step 05 is tagged `step-05-done`. Step 04: screenshots renamed and the GitHub OAuth secret rotated (new OAuth app); still needs the defence video (milestone) and the `step-04-done` tag. Step 06 is deployed (Hyperdrive only, `DATABASE_URL` fallback removed), tested in Claude and ChatGPT with screenshots; next: write the reflection in its NOTES.md, optional `claude-4.png` paging screenshot, commit, tag `step-06-done`. Then Step 07 (multi-tenancy).
 
 Tooling: now working in **OpenCode v2**; the config at `../opencode.jsonc` keeps the "AI never commits, pushes or tags" boundary, and `AGENTS.md` is still auto-loaded. The three bundled MCP skills live in `.claude/skills/`; OpenCode discovers them automatically when it is started inside `learn-mcp/`.
 

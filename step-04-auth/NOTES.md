@@ -3,7 +3,7 @@
 **Live MCP URL:** https://learn-mcp-step-04.abdxaka.workers.dev/mcp
 **Local MCP URL:** http://localhost:8787/mcp
 
-Status: deployed on 4 Dec 2026. Production secrets are set. Next: test it in Claude and ChatGPT, save screenshots, rotate the exposed GitHub secret/token, then review, commit, tag and record the defence video.
+Status: deployed on 4 Dec 2026. Tested in Claude and ChatGPT (screenshots saved). The GitHub OAuth secret exposed in chat was rotated with a new OAuth app. Next: record the defence video, then review, commit and tag.
 
 ## What I built
 
@@ -98,22 +98,20 @@ The Worker is live at `https://learn-mcp-step-04.abdxaka.workers.dev`.
 - The GitHub sign-in endpoint returned a GitHub authorize URL with `redirect_uri=https://learn-mcp-step-04.abdxaka.workers.dev/api/auth/callback/github`, so the OAuth app and production callback agree.
 - The production GitHub callback is registered as `https://learn-mcp-step-04.abdxaka.workers.dev/api/auth/callback/github`.
 
-Still to verify in the real clients: Claude and ChatGPT sign-in and note creation.
+Verified in the real clients: Claude and ChatGPT sign-in and note creation (`claude.png`, `chatgpt.png`).
 
 ## Security review
 
 - **Token validation:** signature, issuer, audience (`<baseURL>/mcp`), expiry and `azp` are checked by `requireMcpAuth`; membership and role are re-read from D1 on every request.
 - **Redirect URIs:** dynamic registration is open because MCP clients need it, but it is limited to this one resource and the default scopes. Better Auth validates redirect URIs; native clients can use only the exact loopback hosts. Production should use HTTPS callbacks.
 - **Secrets:** `.dev.vars` is local only and git-ignored. Production uses `wrangler secret put`; `.dev.vars.example` contains placeholders only. No secret is in git or `wrangler.jsonc`.
+- **Secret rotation:** the GitHub OAuth client secret was exposed in an AI chat during the build. I treated it as leaked and replaced it with a new GitHub OAuth app, then updated `.dev.vars` and the production secret (`wrangler secret put`). The old secret is no longer used.
 - **CORS / origins:** Better Auth's trusted origin is the Worker's own base URL. The consent request also requires the correct `Origin`.
 - **CIMD fetcher:** HTTPS only, redirects refused explicitly, 304 allowed. Tests cover each status. The Worker cannot reach private network addresses through `fetch`, which limits SSRF risk.
 - **Dependency audit:** `npm audit` reports 0 vulnerabilities after updating `@cloudflare/vitest-plugin` to 1.10.3 and running `npm audit fix`.
 
 ## Still to do
 
-- Test `https://learn-mcp-step-04.abdxaka.workers.dev/mcp` in Claude and ChatGPT: sign in with GitHub (or email/password), allow access, create a note, and list it.
-- Save `claude.png` and `chatgpt.png` in this folder.
-- Rotate the GitHub OAuth secret that was exposed in chat, then update `.dev.vars` and the production secret with `wrangler secret put`. Revoke the old GitHub token and write the new one to `~/.config/opencode/github-token` when I want GitHub MCP back.
 - Review and commit in GitHub Desktop, then tag `step-04-done`.
 - Record the project defence video: one tool end to end, one tenant-isolation decision, one change I made.
 - Submit/update the form with the live URL.
